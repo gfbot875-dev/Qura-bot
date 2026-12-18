@@ -1,0 +1,176 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Bot control</title>
+<style>
+:root{--bg:#1b1c21;--pan:#25272e;--pan2:#2e3039;--line:#3b3e49;--ink:#eceef5;--dim:#9aa0b4;--acc:#f5c518;--red:#ed4245;--grn:#3ba55d;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,'Segoe UI',sans-serif;display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--pan);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.logo{font:800 24px/1 Bahnschrift,'Arial Narrow',Impact,sans-serif;margin:0 8px 18px}.logo b{color:var(--acc);margin-right:4px}
+nav button{all:unset;display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--dim)}
+nav button:hover{background:var(--pan2);color:var(--ink)}nav button[aria-current=true]{background:var(--pan2);color:var(--acc);box-shadow:inset 3px 0 var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{padding:24px;max-width:980px;width:100%}h2{font:800 28px Bahnschrift,'Arial Narrow',Impact,sans-serif;margin:0 0 16px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.stat{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px}.stat b{display:block;font:800 30px Bahnschrift,'Arial Narrow',sans-serif}.stat span{color:var(--dim)}
+.on-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:6px}.up .on-dot{background:var(--grn)}
+label{display:block;margin:10px 0 4px;color:var(--dim);font-size:14px}
+input[type=text],input[type=number],input[type=password],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
+textarea{resize:vertical;min-height:90px}
+.sw{display:flex;align-items:center;gap:10px;margin:8px 0;color:var(--ink)}.sw input{width:18px;height:18px;accent-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 16px}
+button.b{font:inherit;font-weight:700;background:var(--acc);color:#111;border:0;border-radius:8px;padding:10px 18px;margin:14px 8px 0 0;cursor:pointer}
+button.b.red{background:var(--red);color:#fff}button.b.ghost{background:var(--pan2);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.emb{background:#2b2d31;border-radius:6px;border-left:4px solid #5865f2;padding:10px 14px;max-width:440px;word-break:break-word;font-size:14px}
+.emb h4{margin:0 0 6px;font-size:16px}.emb img{max-width:100%;border-radius:6px;margin-top:8px}.emb pre{background:#1e1f22;padding:8px;border-radius:4px;margin:6px 0;white-space:pre-wrap}
+.emb code{background:#1e1f22;padding:1px 4px;border-radius:3px}.emb blockquote{margin:4px 0;padding-left:8px;border-left:3px solid #4e5058}.emb a{color:#00a8fc}
+.emb small{display:block;color:var(--dim);margin-top:8px}.pbtn{display:inline-block;background:#4e5058;border-radius:4px;padding:5px 12px;margin-top:8px}
+#toast{position:fixed;right:18px;bottom:18px;background:var(--grn);color:#fff;padding:11px 16px;border-radius:8px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;max-width:80vw}
+#toast.show{opacity:1;transform:none}#toast.bad{background:var(--red)}
+@media(max-width:800px){body{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.logo{width:100%;margin-bottom:6px}nav{display:contents}nav button{width:auto}.two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.row{display:flex;gap:6px;margin:6px 0}.row input{flex:1;min-width:0}.row .b{margin:0;padding:6px 12px}.inl{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.inl>*{flex:1;min-width:140px}
+</style>
+<aside><div class=logo><b>«</b>Bot control</div>
+<label for=gsel style="margin:0 8px">Server</label><select id=gsel aria-label=Server style="margin:0 0 10px"></select>
+<nav><button data-t=overview>Overview</button><button data-t=send>Send &amp; tickets</button><button data-t=templates>Templates</button><button data-t=builders>Panel builders</button><button data-t=mods>Moderation</button><button data-t=protect>Protection</button><button data-t=setup>Welcome &amp; tickets</button><button data-t=account>Account</button></nav>
+<button class="b ghost" id=out style="margin-top:auto">Log out</button></aside>
+<main>
+<div class=card id=fatal style="display:none;border-color:var(--red)" role=alert></div>
+<div class=card id=pwwarn style="display:none;border-color:var(--acc)">You are using the default password. Open the <b>Account</b> tab and set your own.</div>
+<section class="tab" id=overview><h2>Overview</h2><div class=card id=warn style="display:none;border-color:var(--red)"><b>Protection is OFF.</b> Enable Server Members Intent and Message Content Intent in the Discord Developer Portal (Bot page), save, then restart the bot.</div><div class=stats id=stats></div>
+<div class=card id=srv></div>
+<div class=card><b>Slash commands</b><p style="color:var(--dim);margin:6px 0 0">/clear /kick /ban /unban /timeout /untimeout /warn /warns /clearwarns /slowmode /lock /unlock /nick /role /say /announce /send /ticketpanel /userinfo /serverinfo /avatar /ping</p></div></section>
+<section class=tab id=send><h2>Send &amp; tickets</h2><div class=card><label for=s_t>Template</label><select id=s_t></select><label for=s_c>Channel</label><select id=s_c></select>
+<div class=sw><input type=checkbox id=s_p><label for=s_p style="margin:0;color:var(--ink)">Ping @everyone</label></div>
+<button class=b id=do_send>Send template</button><button class="b ghost" id=do_ticket>Post ticket button</button></div></section>
+<section class=tab id=templates><h2>Templates</h2><div class=two><div class=card><label for=t_sel>Template</label><select id=t_sel></select><div id=t_form></div>
+<div class=inl><div><label for=t_ch>Send without saving to</label><select id=t_ch class=chsel></select></div></div><button class="b ghost" id=t_now>Send now</button><button class=b id=t_save>Save template</button><button class="b red" id=t_del>Delete</button></div>
+<div><label>Live preview</label><div id=pv></div></div></div></section>
+<section class=tab id=builders><h2>Panel builders</h2><div class=two><div class=card>
+<label for=b_type>Panel type</label><select id=b_type><option value=announce>Announcement (+ video button)</option><option value=downloads>Download center</option><option value=status>Status board</option><option value=price>Price list</option><option value=notice>Must-read notice</option></select>
+<div id=b_fields></div><div id=b_rows></div><button type=button class="b ghost" id=b_add>+ Add item</button>
+<label for=b_image>Image URL</label><input type=text id=b_image><label for=b_footer>Footer</label><input type=text id=b_footer>
+<div class=inl><div><label for=b_color>Color</label><input type=text id=b_color value="#F5C518"></div><div><label for=b_react>Reaction emoji</label><input type=text id=b_react></div></div>
+<label for=b_ch>Channel</label><select id=b_ch class=chsel></select><div class=sw><input type=checkbox id=b_ping><label for=b_ping style="margin:0;color:var(--ink)">Ping @everyone</label></div>
+<button class=b id=b_send>Send now</button><label for=b_name>Save as template (name)</label><input type=text id=b_name><button class="b ghost" id=b_tsave>Save template</button></div>
+<div><label>Live preview</label><div id=bpv></div></div></div></section>
+<section class=tab id=mods><h2>Moderation</h2>
+<div class=card><b>Clear messages</b><div class=inl><div><label for=m_c>Channel</label><select id=m_c class=chsel></select></div><div><label for=m_n>How many (1-1000)</label><input type=number id=m_n value=50></div></div>
+<button class="b red" id=m_clear>Clear</button></div>
+<div class=card><b>Channel</b><div class=inl><div><label for=m_c2>Channel</label><select id=m_c2 class=chsel></select></div><div><label for=m_s>Slowmode (s)</label><input type=number id=m_s value=0></div></div>
+<button class="b ghost" id=m_lock>Lock</button><button class="b ghost" id=m_unlock>Unlock</button><button class="b ghost" id=m_slow>Set slowmode</button></div>
+<div class=card><b>Member</b><div class=inl><div><label for=m_u>User ID</label><input type=text id=m_u></div><div><label for=m_m>Timeout minutes</label><input type=number id=m_m value=10></div></div>
+<button class="b ghost" id=m_to>Timeout</button><button class="b ghost" id=m_uto>Remove timeout</button><button class="b red" id=m_kick>Kick</button><button class="b red" id=m_ban>Ban</button><button class="b ghost" id=m_unban>Unban</button></div>
+<div class=card><b>Say as bot</b><div class=inl><div><label for=m_c3>Channel</label><select id=m_c3 class=chsel></select></div></div><label for=m_t>Text</label><textarea id=m_t></textarea><button class=b id=m_say>Send</button></div></section>
+<section class=tab id=protect><h2>Protection</h2><div class=card id=p_tog></div><div class="card grid" id=p_num></div><div class="card" id=p_lst></div><div class="card" id=p_links></div><button class=b id=p_save>Save protection</button></section>
+<section class=tab id=account><h2>Account</h2><div class=card><p id=pw_note style="color:var(--dim)">Change the dashboard password.</p>
+<label for=pw_cur>Current password</label><input type=password id=pw_cur autocomplete=current-password>
+<label for=pw_new>New password (min 8 characters)</label><input type=password id=pw_new autocomplete=new-password>
+<label for=pw_new2>Repeat new password</label><input type=password id=pw_new2 autocomplete=new-password>
+<button class=b id=pw_save>Change password</button></div></section>
+<section class=tab id=setup><h2>Welcome &amp; tickets</h2><div class=card id=w_form></div><button class=b id=w_save>Save</button></section>
+</main><div id=toast role=status></div>
+<script>
+addEventListener('error',e=>{const f=document.getElementById('fatal');if(f){f.style.display='';f.textContent='Script error: '+e.message;}});
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,method='GET',body){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-Requested-With':'dash'},body:body?JSON.stringify(body):undefined});
+ if(r.status===401){location='/login';throw new Error('login');}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.statusText);return j;}
+let tt;function toast(m,bad){const t=$('#toast');t.textContent=m;t.className='show'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>t.className='',3000);}
+const run=async(fn,ok)=>{try{await fn();if(ok)toast(ok);}catch(e){if(e.message!=='login')toast(e.message,1);}};
+const TOG={anti_link:'Block links and invites',anti_word:'Block bad words',anti_dup:'Block duplicate messages',anti_spam:'Block message spam',anti_raid:'Anti-raid (join flood)',anti_nuke:'Anti-nuke (mass delete / ban / kick)'};
+const NUM={timeout_seconds:'Timeout length (seconds)',dup_limit:'Same message count',dup_window:'Duplicate window (s)',spam_limit:'Spam message count',spam_window:'Spam window (s)',raid_limit:'Joins counted as raid',raid_window:'Raid window (s)',nuke_limit:'Destructive actions allowed',nuke_window:'Anti-nuke window (s)'};
+const LST={bad_words:'Bad words (one per line)',allowed_domains:'Allowed domains (one per line)',exempt_roles:'Exempt role IDs (one per line)'};
+const IDF={log_channel:['Log channel','channels'],welcome_channel:['Welcome channel','channels'],staff_role:['Ticket staff role','roles'],ticket_category:['Ticket category','categories']};
+const TF=['content','title','description','color','image','thumbnail','footer','button_label','button_url','reaction'];
+let gid=null,G=null;
+const opts=(arr,sel,none)=>(none?'<option value="">— none —</option>':'')+arr.map(x=>`<option value="${esc(x.id||x)}"${(x.id||x)==sel?' selected':''}>${esc(x.name||x)}</option>`).join('');
+function md(s){s=esc(s);
+ s=s.replace(/```([\s\S]*?)```/g,(_,c)=>'<pre>'+c.replace(/^\n/,'')+'</pre>').replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
+ .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target=_blank rel=noopener>$1</a>').replace(/^&gt; (.*)$/gm,'<blockquote>$1</blockquote>');
+ return s.replace(/<pre>[\s\S]*?<\/pre>/g,m=>m.replace(/\n/g,'\u0001')).replace(/\n/g,'<br>').replace(/\u0001/g,'\n');}
+const fmt=s=>{const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return(d?d+'d ':'')+h+'h '+m+'m';};
+async function stats(){const s=await api('/api/state');
+ $('#pwwarn').style.display=s.must_change?'':'none';
+ $('#warn').style.display=s.privileged?'none':'';$('#stats').className='stats'+(s.ready?' up':'');
+ $('#stats').innerHTML=`<div class="stat ${s.ready?'up':''}"><b><span class=on-dot></span>${s.ready?'Online':'Connecting'}</b><span>${esc(s.name)}</span></div>
+ <div class=stat><b>${s.servers}</b><span>Servers</span></div><div class=stat><b>${s.members}</b><span>Members</span></div>
+ <div class=stat><b>${s.latency??'–'} ms</b><span>Latency</span></div><div class=stat><b>${s.actions}</b><span>Actions taken</span></div><div class=stat><b>${fmt(s.uptime)}</b><span>Uptime</span></div>`;
+ $('#srv').innerHTML='<b>Your servers</b>'+(s.guilds.map(g=>`<div class=row style="align-items:center"><span style="flex:1">${esc(g.name)} <small style="color:var(--dim)">${g.members} members</small>${g.missing.length?`<br><small style="color:var(--red)">Bot is missing permission: ${esc(g.missing.join(', '))}</small>`:''}</span><button class="b ghost" data-g="${g.id}">Use this server</button></div>`).join('')||'<p style="color:var(--dim)">Bot is not in any server. Invite it with the link in the console.</p>')+'<p style="color:var(--dim);margin-bottom:0">To send: choose a server, open Panel builders, fill the form, pick a channel, press Send now.</p>';
+ const g=$('#gsel');if(!g.options.length||g.options.length!==s.guilds.length){g.innerHTML=opts(s.guilds,gid);if(!gid&&s.guilds.length)gid=g.value;}
+ if(gid&&!G)await loadGuild();}
+async function loadGuild(){if(!gid)return;G=await api('/api/guild/'+gid);const c=G.config;
+ $('#p_tog').innerHTML=Object.entries(TOG).map(([k,l])=>`<label class=sw><input type=checkbox id=p_${k}${c[k]?' checked':''}>${l}</label>`).join('');
+ $('#p_num').innerHTML=Object.entries(NUM).map(([k,l])=>`<div><label for=p_${k}>${l}</label><input type=number id=p_${k} value="${c[k]}"></div>`).join('');
+ $('#p_links').innerHTML='<b>Link lock channels</b><p style="color:var(--dim);margin:6px 0">Tick a channel: links posted there are deleted and the sender is timed out.</p>'+G.channels.map(ch=>`<label class=sw><input type=checkbox class=ll value="${ch.id}"${G.config.link_lock.includes(ch.id)?' checked':''}>#${esc(ch.name)}</label>`).join('');
+ $('#p_lst').innerHTML=Object.entries(LST).map(([k,l])=>`<label for=p_${k}>${l}</label><textarea id=p_${k}>${esc(c[k].join('\n'))}</textarea>`).join('');
+ $('#w_form').innerHTML=Object.entries(IDF).map(([k,[l,src]])=>`<label for=w_${k}>${l}</label><select id=w_${k}>${opts(G[src],c[k],1)}</select>`).join('')+`<label for=w_text>Welcome text ({user}, {server})</label><textarea id=w_text>${esc(c.welcome_text)}</textarea>`;
+ const names=Object.keys(c.templates);
+ $('#s_t').innerHTML=opts(names);$('#s_c').innerHTML=opts(G.channels);$$('.chsel').forEach(s=>s.innerHTML=opts(G.channels,s.value));if(!$('#b_fields').children.length)buildForm();else{const c2=$('#b_f_contact');if(c2)c2.innerHTML=opts(G.channels,c2.value,1);}
+ $('#t_sel').innerHTML='<option value="">+ New template</option>'+opts(names);fillTpl();}
+function fillTpl(){const n=$('#t_sel').value,t=G.config.templates[n]||{color:'#5865F2'};
+ $('#t_form').innerHTML=`<label for=f_name>Name (a-z, 0-9, - _)</label><input type=text id=f_name value="${esc(n)}">`+TF.map(k=>
+  `<label for=f_${k}>${k.replace('_',' ')}</label>`+(k==='content'||k==='description'?`<textarea id=f_${k}>${esc(t[k]||'')}</textarea>`:`<input type=text id=f_${k} value="${esc(t[k]||'')}">`)).join('');
+ $$('#t_form input,#t_form textarea').forEach(e=>e.oninput=preview);preview();}
+const T3='```',T1='`',okUrl=x=>/^https?:\/\/\S+$/.test((x||'').trim())?x.trim():'';
+function emb(t){const col=/^#[0-9a-f]{6}$/i.test(t.color)?t.color:'#5865F2';
+ return (t.content?`<p>${md(t.content)}</p>`:'')+`<div class=emb style="border-color:${col}">${t.title?`<h4>${esc(t.title)}</h4>`:''}${md(t.description||'')}${/^https?:\/\//.test(t.image)?`<img src="${esc(t.image)}" alt="">`:''}${t.footer?`<small>${esc(t.footer)}</small>`:''}</div>${t.button_label&&okUrl(t.button_url)?`<span class=pbtn>${esc(t.button_label)} ↗</span>`:''}${t.reaction?` <span class=pbtn>${esc(t.reaction)} 1</span>`:''}`;}
+const formVals=()=>Object.fromEntries(TF.map(k=>[k,($('#f_'+k)||{}).value||'']));
+function preview(){$('#pv').innerHTML=emb(formVals());}
+const BT={announce:{t:'📢 Announcement',f:[['text','Text','ta'],['video','Video / link URL'],['btn','Button label']]},
+ downloads:{t:'⏬ Download center',rows:[['name','Name'],['tag','Version tag'],['url','Link URL']],f:[['howto','How-to-install link URL (optional)']]},
+ status:{t:'✅ Status board',rows:[['name','Name'],['state','Status text']],f:[['intro','Intro text','ta']]},
+ price:{t:'💳 Price list',rows:[['label','Plan'],['price','Price']],f:[['features','Features (one per line)','ta'],['contact','Ticket channel','ch'],['note','Extra note','ta']]},
+ notice:{t:'⚠️ Must read',f:[['rule','Key rule (quote block)','ta'],['steps','Steps (one per line)','ta']]}};
+const lines=s=>(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const rowVals=()=>$$('#b_rows .row').map(r=>Object.fromEntries([...r.querySelectorAll('input')].map(i=>[i.dataset.k,i.value.trim()])));
+function buildObj(){const t=$('#b_type').value,f=k=>(($('#b_f_'+k)||{}).value||'').trim(),R=rowVals();let d='';
+ const o={content:'',title:f('title'),description:'',color:$('#b_color').value,image:$('#b_image').value,thumbnail:'',footer:$('#b_footer').value,button_label:'',button_url:'',reaction:$('#b_react').value};
+ if(t==='announce'){d=f('text');if(okUrl(f('video'))){o.button_label=f('btn')||'Watch video';o.button_url=f('video');}}
+ if(t==='downloads'){d=R.filter(r=>r.name).map(r=>`**${r.name}**`+(r.tag?`\n${T1}${r.tag}${T1}`:'')+(okUrl(r.url)?`\n[DOWNLOAD](${okUrl(r.url)})`:'')).join('\n\n');
+  if(okUrl(f('howto')))d+=`\n\n**HOW TO INSTALL**\n[CLICK HERE](${f('howto')})`;}
+ if(t==='status')d=(f('intro')?f('intro')+'\n\n':'')+R.filter(r=>r.name).map(r=>`**${r.name}**\n> ⚙️ ${r.state||''}`).join('\n\n');
+ if(t==='price')d=(f('features')?`${T3}\n`+lines(f('features')).map(x=>'- '+x).join('\n')+`\n${T3}\n\n`:'')+'**PRICE**\n'+R.filter(r=>r.label).map(r=>`${r.label} - ${r.price}`).join('\n')+(f('contact')?`\n\nQuestions? Open a ticket in <#${f('contact')}>`:'')+(f('note')?'\n\n'+f('note'):'');
+ if(t==='notice')d=(f('rule')?lines(f('rule')).map(x=>'> '+x).join('\n')+'\n\n':'')+(f('steps')?'**Required setup**\n'+lines(f('steps')).map(x=>'• '+x).join('\n'):'');
+ o.description=d;return o;}
+const bpreview=()=>{$('#bpv').innerHTML=emb(buildObj());};
+function addRow(){const t=BT[$('#b_type').value];if(!t.rows)return;const d=document.createElement('div');d.className='row';
+ d.innerHTML=t.rows.map(([k,l])=>`<input type=text data-k=${k} placeholder="${l}" aria-label="${l}">`).join('')+'<button type=button class="b ghost rm" aria-label=Remove>×</button>';
+ d.querySelector('.rm').onclick=()=>{d.remove();bpreview();};$('#b_rows').appendChild(d);}
+function buildForm(){const t=BT[$('#b_type').value];
+ $('#b_fields').innerHTML='<label for=b_f_title>Title</label><input type=text id=b_f_title>'+t.f.map(([k,l,kind])=>`<label for=b_f_${k}>${l}</label>`+(kind==='ta'?`<textarea id=b_f_${k}></textarea>`:kind==='ch'?`<select id=b_f_${k}>${opts(G?G.channels:[],'',1)}</select>`:`<input type=text id=b_f_${k}>`)).join('');
+ $('#b_f_title').value=t.t;$('#b_rows').innerHTML='';$('#b_add').style.display=t.rows?'':'none';if(t.rows){addRow();addRow();}bpreview();}
+$('#b_type').onchange=buildForm;$('#b_add').onclick=()=>{addRow();bpreview();};$('#builders').addEventListener('input',bpreview);
+$('#b_send').onclick=()=>run(()=>api(base()+'/post','POST',{...buildObj(),channel:$('#b_ch').value,ping:$('#b_ping').checked}),'Sent');
+$('#b_tsave').onclick=()=>run(async()=>{await api(base()+'/template','POST',{...buildObj(),name:$('#b_name').value});await loadGuild();},'Template saved');
+$('#t_now').onclick=()=>run(()=>api(base()+'/post','POST',{...formVals(),channel:$('#t_ch').value}),'Sent');
+const mod=o=>run(async()=>{const r=await api(base()+'/mod','POST',o);toast(r.msg||'Done');});
+const sure=(m,o)=>{if(confirm(m))mod(o);};
+const U=()=>$('#m_u').value;
+$('#m_clear').onclick=()=>sure('Delete up to '+$('#m_n').value+' messages?',{action:'clear',channel:$('#m_c').value,amount:+$('#m_n').value});
+$('#m_lock').onclick=()=>mod({action:'lock',channel:$('#m_c2').value});$('#m_unlock').onclick=()=>mod({action:'unlock',channel:$('#m_c2').value});
+$('#m_slow').onclick=()=>mod({action:'slowmode',channel:$('#m_c2').value,seconds:+$('#m_s').value});
+$('#m_to').onclick=()=>mod({action:'timeout',user:U(),minutes:+$('#m_m').value});$('#m_uto').onclick=()=>mod({action:'untimeout',user:U()});
+$('#m_kick').onclick=()=>sure('Kick '+U()+'?',{action:'kick',user:U()});$('#m_ban').onclick=()=>sure('Ban '+U()+'?',{action:'ban',user:U()});$('#m_unban').onclick=()=>mod({action:'unban',user:U()});
+$('#m_say').onclick=()=>mod({action:'say',channel:$('#m_c3').value,text:$('#m_t').value});
+const base=()=>'/api/guild/'+gid;
+$('#gsel').onchange=e=>{gid=e.target.value;run(async()=>{await loadGuild();buildForm();});};
+$('#t_sel').onchange=fillTpl;
+$('#t_save').onclick=()=>run(async()=>{const d={name:$('#f_name').value};TF.forEach(k=>d[k]=$('#f_'+k).value);const r=await api(base()+'/template','POST',d);await loadGuild();$('#t_sel').value=r.name;fillTpl();},'Template saved');
+$('#t_del').onclick=()=>run(async()=>{const n=$('#t_sel').value;if(!n)throw new Error('Select a template first');if(!confirm('Delete '+n+'?'))return;await api(base()+'/template/'+encodeURIComponent(n),'DELETE');await loadGuild();},'Done');
+$('#do_send').onclick=()=>run(()=>api(base()+'/send','POST',{template:$('#s_t').value,channel:$('#s_c').value,ping:$('#s_p').checked}),'Sent');
+$('#do_ticket').onclick=()=>run(()=>api(base()+'/send','POST',{kind:'ticket',channel:$('#s_c').value}),'Ticket button posted');
+function saveCfg(extra){const d={};Object.keys(TOG).forEach(k=>d[k]=$('#p_'+k).checked);Object.keys(NUM).forEach(k=>d[k]=parseInt($('#p_'+k).value,10));
+ Object.keys(LST).forEach(k=>d[k]=$('#p_'+k).value.split(/[\n,]/));Object.keys(IDF).forEach(k=>d[k]=$('#w_'+k).value);d.welcome_text=$('#w_text').value;d.link_lock=[...document.querySelectorAll('.ll:checked')].map(x=>x.value);return api(base()+'/settings','POST',d).then(loadGuild);}
+$('#p_save').onclick=$('#w_save').onclick=()=>run(saveCfg,'Saved');
+$('#out').onclick=()=>run(async()=>{await api('/api/logout','POST');location='/login';});
+function tab(n){$$('.tab').forEach(t=>t.classList.toggle('on',t.id===n));$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===n));location.hash=n;}
+$$('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+{const h=location.hash.slice(1),el=h&&document.getElementById(h);tab(el&&el.classList.contains('tab')?h:'overview');}
+$('#pw_save').onclick=()=>run(async()=>{if($('#pw_new').value!==$('#pw_new2').value)throw new Error('Passwords do not match');await api('/api/password','POST',{current:$('#pw_cur').value,new:$('#pw_new').value});toast('Password changed');setTimeout(()=>location.reload(),900);});
+$('#srv').onclick=e=>{const id=e.target.dataset.g;if(id){gid=id;$('#gsel').value=id;run(async()=>{await loadGuild();buildForm();tab('builders');});}};
+const poll=async()=>{try{await stats();$('#fatal').style.display='none';}catch(e){if(e.message!=='login'){$('#fatal').style.display='';$('#fatal').textContent='Dashboard error: '+e.message;}}};
+poll();setInterval(poll,5000);
+</script></html>

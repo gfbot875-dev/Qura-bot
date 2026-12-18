@@ -1,0 +1,14 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Bot control</title>
+<style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1b1c21;color:#eceef5;font:16px system-ui,sans-serif}
+form{background:#25272e;border:1px solid #3b3e49;border-radius:12px;padding:28px;width:min(340px,90vw)}
+h1{font:800 26px Bahnschrift,'Arial Narrow',Impact,sans-serif;margin:0 0 18px}h1 b{color:#f5c518}
+input,button{width:100%;font:inherit;padding:11px;border-radius:8px;border:1px solid #3b3e49;margin-top:10px;box-sizing:border-box}
+input{background:#1b1c21;color:inherit}button{background:#f5c518;color:#111;font-weight:700;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #f5c518;outline-offset:2px}p{color:#ed4245;min-height:1.4em;margin:8px 0 0}</style>
+<form id=f><h1><b>«</b> Bot control</h1><input id=pw type=password placeholder="Dashboard password" autofocus required aria-label=Password>
+<button>Log in</button><p id=e role=alert></p></form>
+<script>
+f.onsubmit=async ev=>{ev.preventDefault();
+ const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'dash'},body:JSON.stringify({password:pw.value})});
+ if(r.ok)location='/';else e.textContent=(await r.json().catch(()=>({}))).error||'Login failed';};
+</script></html>
